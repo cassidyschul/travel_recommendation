@@ -27,17 +27,16 @@ X_features = X[category_features].values
 
 # single words that signal each category
 keywords = {
-    'culture':   ['culture', 'history', 'historic', 'museum', 'museums', 'art', 'architecture', 'scupltures', 'tours', 'history'],
+    'culture':   ['culture', 'history', 'historic', 'museum', 'museums', 'art', 'architecture', 'sculptures', 'tours'],
     'adventure': ['adventure', 'hiking', 'hike', 'diving', 'climbing', 'outdoor', 'outdoors', 'cliffs', 'explore'],
     'nature':    ['nature', 'mountain', 'mountains', 'forest', 'wildlife', 'scenic', 'waterfall', 'jungle'],
     'beaches':   ['beach', 'beaches', 'surf', 'island', 'islands', 'swim', 'coast', 'swimming', 'tan', 'sand', 'ocean', 'tropical', 'breeze'],
     'nightlife': ['nightlife', 'party', 'bar', 'bars', 'club', 'clubs', 'beer', 'drinks', 'dancing', 'music'],
     'cuisine':   ['food', 'cuisine', 'restaurant', 'restaurants', 'eat', 'foodie', 'wine', 'flavors'],
-    'wellness':  ['wellness', 'spa', 'relax', 'relaxing', 'yoga', 'retreat', 'meditation''restorative'],
-    'urban':     ['city', 'urban', 'shopping', 'shop', 'public transportation', 'crowded', 'skyscraper', 'bustling', 'markets'],
+    'wellness':  ['wellness', 'spa', 'relax', 'relaxing', 'yoga', 'retreat', 'meditation', 'restorative'],
+    'urban':     ['city', 'urban', 'shopping', 'shop', 'transit', 'crowded', 'skyscraper', 'bustling', 'markets'],
     'seclusion': ['quiet', 'secluded', 'remote', 'peaceful', 'rural', 'tranquil']
 }
-
 
 # count keywords in user input (9 numbers) 
 def parse_inputs(text):
@@ -55,8 +54,35 @@ def parse_inputs(text):
         preferences.append(count)
     return np.array(preferences, dtype=np.float32)
 
+# words that signal budget value
+budget_keywords = {
+    0.0: ['cheap', 'affordable', 'budget', 'inexpensive'],
+    0.5: ['mid-range', 'moderate', 'standard', 'midrange', 'mid-tier'],
+    1.0: ['luxury', 'luxurious', 'expensive', 'upscale', 'splurge']
+}
+
+# look for budget keywords in input
+def parse_budget(text):
+    text = text.lower()
+    for ch in ',.!?;:':
+        text = text.replace(ch, ' ')
+    words = text.split()
+
+    found = []
+    for budget_level, level_words in budget_keywords.items():
+        for word in words:
+            if word in level_words:
+                found.append(budget_level)
+
+    # only filter data if one level was used
+    if len(set(found)) == 1:
+        return found[0]
+    return None
+
+
 def recommend(user_input, top_n=5):
     preferences = parse_inputs(user_input)
+    budget = parse_budget(user_input)
 
     # no keywords found, return empty table
     if preferences.sum() == 0:
@@ -70,6 +96,12 @@ def recommend(user_input, top_n=5):
 
     results = destinations.copy()
     results['match_score'] = scores
-    return results.sort_values('match_score', ascending=False).head(top_n)
     
+    if budget is not None:
+        keep = np.isclose(X['budget_numeric'].values, budget)
+        results = results[keep]
+
+
+    return results.sort_values('match_score', ascending=False).head(top_n)
+
 
