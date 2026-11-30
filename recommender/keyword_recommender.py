@@ -79,10 +79,36 @@ def parse_budget(text):
         return found[0]
     return None
 
+# words that signal region
+region_keywords = {
+    'europe':        ['european', 'europe', 'scandinavia', 'scandinavian', 'nordic', 'balkans', 'baltic'],
+    'asia':          ['asian', 'asia', 'himalayas'],
+    'africa':        ['african', 'africa', 'sahara', 'sub-saharan'],
+    'north america': ['north america', 'caribbean', 'central america', 'canada', 'mexico', 'usa', 'united states'],
+    'south america': ['south america', 'latin america', 'patagonia', 'amazon'],
+    'oceania':       ['oceania', 'australia', 'australian', 'new zealand', 'hawaii', 'polynesia', 'south pacific'],
+    'middle_east':   ['middle east', 'middle eastern', 'arabic', 'arabian'],
+}
+
+def parse_region(text):
+    text = text.lower()
+    for ch in ',.!?;:':
+        text = text.replace(ch, ' ')
+
+    # single spaces - allows for phrase matching (south america)
+    text = ' ' + ' '.join(text.split()) + ' '
+
+    found = []
+    for region, phrases in region_keywords.items():
+        for phrase in phrases:
+            if ' ' + phrase + ' ' in text and region not in found:
+                found.append(region)
+    return found
 
 def recommend(user_input, top_n=5):
     preferences = parse_inputs(user_input)
     budget = parse_budget(user_input)
+    regions = parse_region(user_input)
 
     # no keywords found, return empty table
     if preferences.sum() == 0:
@@ -100,6 +126,9 @@ def recommend(user_input, top_n=5):
     if budget is not None:
         keep = np.isclose(X['budget_numeric'].values, budget)
         results = results[keep]
+
+    if len(regions) > 0:
+        results = results[results['region'].isin(regions)]
 
 
     return results.sort_values('match_score', ascending=False).head(top_n)
