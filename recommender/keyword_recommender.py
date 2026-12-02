@@ -38,6 +38,16 @@ keywords = {
     'seclusion': ['quiet', 'secluded', 'remote', 'peaceful', 'rural', 'tranquil']
 }
 
+# negation words
+negation_keywords = ['no', 'not', 'without', 'dont', "don't", 'doesnt', "doesn't", 'avoid']
+
+def is_negated(words, i, range = 3):
+    # if negation word occurs three words before keyword in position i = True
+    for prev_word in words[max(0, i - range):i]:
+        if prev_word in negation_keywords:
+            return True
+    return False
+
 # count keywords in user input (9 numbers) 
 def parse_inputs(text):
     text = text.lower()
@@ -48,11 +58,12 @@ def parse_inputs(text):
     preferences = []
     for category in category_features:
         count = 0
-        for word in words:
-            if word in keywords[category]:
+        for i, word in enumerate(words):
+            if word in keywords[category] and not is_negated(words, i):
                 count += 1
         preferences.append(count)
     return np.array(preferences, dtype=np.float32)
+
 
 # words that signal budget value
 budget_keywords = {
@@ -104,6 +115,8 @@ def parse_region(text):
             if ' ' + phrase + ' ' in text and region not in found:
                 found.append(region)
     return found
+
+
 
 def recommend(user_input, top_n=5):
     preferences = parse_inputs(user_input)
