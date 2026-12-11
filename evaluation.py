@@ -6,14 +6,32 @@ from recommender.keyword_recommender import recommend, destinations
 
 K = 5 
 
-# determine precision of top 5 recommendations
-def precision_at_k(recommend, relevant, k):
-    top_k = recommend[:k]
+# determine precision of recommendations
+def precision_at_k(recommended, relevant, k):
+    top_k = recommended[:k]
     hits = 0
     for city in top_k:
         if city in relevant:
             hits += 1
     return hits / k
+
+# determine NDCG (Normalized Discounted Cumiliative Gain)
+
+def ndcg_at_k(recommended, relevant, k):
+    dcg = 0.0
+    for rank, city in enumerate(recommended[:k], start=1):
+        if city in relevant: 
+            dcg += 1 / np.log2(rank + 1)
+
+    # ideal dcg, calculates the best possible score with all relevant cities ranked first
+    n_ideal = min(len(relevant), k)
+    idcg = 0.0
+    for rank in range(1, n_ideal + 1):
+        idcg += 1 / np.log2(rank + 1)
+
+    if idcg == 0:
+        return 0.0
+    return dcg / idcg
 
 test_queries = pd.read_csv('tests/queries.csv', encoding='utf-8')
 
@@ -32,21 +50,36 @@ test_queries['relevant'] = relevant
 
 # testing precision
 
-query_text = "beach and relaxing"
+precision_scores = []
+ndcg_scores = []
 
-recs = recommend(query_text, top_n=K)
-recommended = recs['City'].tolist()
-matching_row = test_queries[test_queries['Query'] == query_text]  
-relevant_cities = matching_row['relevant'].iloc[0]  
+for _, row in test_queries.iterrows():
+    query_text = row['Query']
+    relevant_cities = row['relevant_cities']
 
-print("Returned")
-print(recommended)
-print("Expected")
-print(relevant_cities)
-print("Hits")
-hits = []
-for city in recommended:
-    if city in relevant_cities:
-        hits.append(city)
-print(hits)
-print(precision_at_k(recommended, relevant_cities, K))
+    print ("Query: ", query_text)
+
+    recs = recommend(query_text, top_n=K)
+    recommended = recs['City'].tolist()
+
+    # cities that appear on both recommend and relevant
+    hits = []
+    for city in recommended:
+        if city in relevant_cities:
+            hits.append(city)
+
+    precision = precision_at_k(recommended, relevant_cities, K)
+    ndcg = ndcg_at_k(recommended, relevant_cities, K)
+    precision_scores.append(precision)
+    ndcg_scores.append(ndcg)
+
+    print("Returned (from keyword recommender): ", recommended)
+    print("Expected (from test query): ", relevant_cities)
+    print("Hits: ", hits)
+    print(f"Precision@{K}: {precision: .2f}     NDCG@{K}: {ndcg: .2f}")
+    print("-" * 60)
+
+print(f"Average Precision @ {K}: {np.mean(precision_scores): .3f}")
+print(f"Average NDCG @ {K}: {np.mean(ndcg_scores): .3f}")
+
+

@@ -144,7 +144,7 @@ def recommend(user_input, top_n=5):
         results = results[results['region'].isin(regions)]
 
 
-    return results.sort_values('match_score', ascending=False).head(top_n)
+    return results.sort_values(['match_score', 'City'], ascending=[False, True]).head(top_n)
 
     
 
