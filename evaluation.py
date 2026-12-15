@@ -52,10 +52,11 @@ test_queries['relevant'] = relevant
 
 precision_scores = []
 ndcg_scores = []
+rows = []
 
 for _, row in test_queries.iterrows():
     query_text = row['Query']
-    relevant_cities = row['relevant_cities']
+    relevant_cities = row['relevant']
 
     print ("Query: ", query_text)
 
@@ -73,6 +74,16 @@ for _, row in test_queries.iterrows():
     precision_scores.append(precision)
     ndcg_scores.append(ndcg)
 
+    # save precision and ndcg values
+    rows.append({
+        'query': query_text, 
+        f'precision at {K}': round(precision,3),
+        f'ndcg at {K}': round(ndcg, 3),
+        'returned': ' | '.join(recommended),
+        'expected': ' | '.join(relevant_cities)
+    })
+
+
     print("Returned (from keyword recommender): ", recommended)
     print("Expected (from test query): ", relevant_cities)
     print("Hits: ", hits)
@@ -81,5 +92,21 @@ for _, row in test_queries.iterrows():
 
 print(f"Average Precision @ {K}: {np.mean(precision_scores): .3f}")
 print(f"Average NDCG @ {K}: {np.mean(ndcg_scores): .3f}")
+
+
+# save average values
+rows.append({
+    'query': 'AVERAGE',
+        f'average precision at {K}': round(np.mean(precision_scores), 3),
+        f'average ndcg at {K}': round(np.mean(ndcg_scores), 3),
+        'returned': '',
+        'expected': ''
+
+})
+
+run_name = 'baseline_keyword'
+os.makedirs('results', exist_ok=True)
+pd.DataFrame(rows).to_csv(f'results/{run_name}.csv', index= False, encoding='utf-8')
+print(f'Saved to results/{run_name}.csv')
 
 
