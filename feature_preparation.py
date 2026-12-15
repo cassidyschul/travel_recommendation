@@ -2,16 +2,15 @@ import pandas as pd
 import numpy as np
 
 
-print("Starting feature preparation...")
 
 # load cleaned merged data
-print("Loading merged_data.csv...")
 merged_df = pd.read_csv("Cleaned Data/merged_data.csv")
 print(f"Shape: {merged_df.shape}")
 
 # select numerical features 
 numerical_features = ['culture', 'adventure', 'nature', 'beaches', 'nightlife', 'cuisine', 'wellness', 'urban', 'seclusion', 'lat', 'lng']
 
+# create X dataframe to hold numerical features
 X = merged_df[numerical_features].copy()
 print(f"Selected {len(numerical_features)} features")
 
@@ -20,7 +19,7 @@ print(f"Selected {len(numerical_features)} features")
 budget_mapping = {'Budget' : 1, 'Mid-range': 2, 'Luxury': 3}
 X['budget_numeric'] = merged_df['budget_level'].map(budget_mapping)
 
-# fill in missing feature values
+# fill in missing feature values with median
 for col in X.columns:
     if X[col].isnull().sum()>0:
         X[col] = X[col].fillna(X[col].median())
