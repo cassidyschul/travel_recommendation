@@ -28,7 +28,15 @@ The goal is to develop an interactive application where users can enter their tr
 - Rank destinations based on how closely they match user preferences.
 - Explore opportunities to deploy the recommendation system through an interactive application.
 
+
+## Data Sources
+
+The destination dataset was compiled from multiple publicly available datasets sourced from [Kaggle](https://www.kaggle.com/). These datasets provided information on destination characteristics, travel categories, geographic locations, and budget levels.
+
+The original datasets were cleaned, transformed, and integrated into a consolidated dataset to support the recommendation engine.
 ## How It Works
+
+![alt text](image.png)
 
 The recommendation system follows a data-driven approach to match user preferences with destination characteristics.
 
@@ -79,6 +87,25 @@ The feature preparation process includes:
 
 These features help represent the characteristics of each destination and provide a structured way to compare destinations against user preferences.
 
+### Preference Matching and Similarity Scoring (keyword_recommender.py)
+
+#### Keyword Matching
+
+Keywords associated with each travel preference category are used to identify the user's vacation interested from their input. The recommender counts the occurance of matching keywords and converts them into a numerical preference vector to represent the user's travel preferences. 
+
+#### Budget and Region Filtering
+
+Budget-related keywords are mapped to corresponding normalized budget values established during feature preparation. If the user specifies a single budget level, recommendations are filtered to include destinations within that level. If multiple budget levels are detected, no budget filter is applied. 
+
+Region names and related keywords are also mapped to their corresponding geographic regions. When a region is identified in the user's input, recommends are filtered to include destinations within the specified region(s)
+
+#### Cosine Similarity and Recommendation Ranking
+
+Cosine similarity compares the user's preference vector against the travel category features of each destination's feature vector to calculate a similarity score. The scores represent how closely each destination aligns with the user's preferences. 
+
+After the similarity scores are calculated, the budget and region filters are applied (when applicable). The destinations are sorted by score and the highest ranking cities are returned as recommendations. 
+
+If no recognized travel preference category keywords are detected in the user's input, the recommender returns no recommendations. 
 
 ## Technologies
 

@@ -10,8 +10,9 @@ from sklearn.metrics.pairwise import cosine_similarity
 base_directory = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-# load feature columns
+# load feature columns and load to list
 feature_columns = np.load(os.path.join(base_directory, 'feature_columns.npy')).tolist()
+
 
 # load data and convert values to 32-bit float 
 X = pd.DataFrame(np.load(os.path.join(base_directory, 'X_features.npy')).astype(np.float32), columns = feature_columns)
@@ -21,9 +22,10 @@ X = pd.DataFrame(np.load(os.path.join(base_directory, 'X_features.npy')).astype(
 destinations = pd.read_csv(os.path.join(base_directory, 'destinations.csv'))
 
 
-# define category features 
+# define category features for comparison (remove unwanted columns)
 category_features = ['culture', 'adventure', 'nature', 'beaches', 'nightlife', 'cuisine', 'wellness', 'urban', 'seclusion']
-X_features = X[category_features].values
+X_features = X[category_features]
+
 
 # single words that signal each category
 keywords = {
@@ -131,7 +133,7 @@ def recommend(user_input, top_n=5):
         return empty
 
     # compare the query (1 x 9)
-    scores = cosine_similarity(preferences.reshape(1,-1), X_features)[0]
+    scores = cosine_similarity(preferences.reshape(1,-1), X_features.values)[0]
 
     results = destinations.copy()
     results['match_score'] = scores
